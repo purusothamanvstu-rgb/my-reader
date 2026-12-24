@@ -5,28 +5,51 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>My Reader</title>
   <style>
-    body { margin: 0; padding: 40px 8px 70px; font-family: sans-serif; }
-    #view { overflow: auto; }
-    #bar { position: fixed; bottom: 0; left: 0; right: 0; padding: 12px; background: #eee; text-align: center; }
-    button { font-size: 18px; margin: 0 4px; padding: 6px 12px; }
+    body { margin: 0; font-family: sans-serif; background: #fff; color: #000; }
+    #view { display: flex; height: 100vh; overflow: auto; }
+    #page { margin: auto; flex: none; }
+    #top, #bar { position: fixed; left: 0; right: 0; padding: 10px; background: #eee; }
+    #top { top: 0; }
+    #bar { bottom: 0; text-align: center; }
+    #info { margin: 6px 0 0; }
+    button { font-size: 18px; margin: 0 2px; padding: 6px 10px; }
+    body.hide #top, body.hide #bar { display: none; }
+    body.dim { background: #111; color: #ddd; }
+    body.dim #page { filter: brightness(0.7) sepia(0.3); }
+    body.black { background: #000; color: #ccc; }
+    body.black #page { filter: grayscale(1) invert(1) brightness(0.85); }
+    body.dim #top, body.dim #bar { background: #222; }
+    body.black #top, body.black #bar { background: #000; }
   </style>
 </head>
 <body>
-  <input type="file" id="book" accept=".pdf">
-  <p id="info">No book selected</p>
-  <div id="view"><canvas id="page"></canvas></div>
+  <div id="view"><canvas id="page" width="0" height="0"></canvas></div>
+  <div id="top">
+    <input type="file" id="book" accept=".pdf,application/pdf">
+    <p id="info">No book selected</p>
+  </div>
   <div id="bar">
     <button id="prev">◀</button>
     <button id="out">−</button>
     <span id="num">0 / 0</span>
     <button id="in">+</button>
     <button id="next">▶</button>
+    <button id="mode"></button>
   </div>
   <script type="module">
     import * as pdfjs from './pdf.js';
     pdfjs.GlobalWorkerOptions.workerSrc = './pdf.worker.js';
     const $ = id => document.getElementById(id);
-    let pdf, n = 1, zoom = 1, busy = false;
+    const modes = ['normal', 'dim', 'black'];
+    let pdf, key, n = 1, zoom = 1, busy = false, start = null;
+    let mode = localStorage.getItem('mode') || 'normal';
+
+    function applyMode() {
+      document.body.classList.remove(...modes);
+      document.body.classList.add(mode);
+      $('mode').textContent = mode[0].toUpperCase() + mode.slice(1);
+      localStorage.setItem('mode', mode);
+    }
 
     async function show() {
       if (!pdf || busy) return;
@@ -38,9 +61,25 @@
       c.width = vp.width * d;
       c.height = vp.height * d;
       c.style.width = vp.width + 'px';
+      c.style.height = vp.height + 'px';
       await page.render({ canvasContext: c.getContext('2d'), viewport: vp, transform: [d, 0, 0, d, 0, 0] }).promise;
       $('num').textContent = n + ' / ' + pdf.numPages;
+      $('view').style.touchAction = zoom > 1 ? 'auto' : 'pan-y';
+      localStorage.setItem(key, n);
       busy = false;
+    }
+
+    function turn(step) {
+      if (!pdf || busy || n + step < 1 || n + step > pdf.numPages) return;
+      n += step;
+      $('view').scrollTo(0, 0);
+      show();
+    }
+
+    function resize(step) {
+      if (busy) return;
+      zoom = Math.min(3, Math.max(0.5, zoom + step));
+      show();
     }
 
     $('book').onchange = async e => {
@@ -49,7 +88,9 @@
       $('info').textContent = 'Opening...';
       try {
         pdf = await pdfjs.getDocument({ data: await file.arrayBuffer() }).promise;
-        n = 1; zoom = 1;
+        key = 'page:' + file.name + ':' + file.size;
+        n = Math.min(Number(localStorage.getItem(key)) || 1, pdf.numPages);
+        zoom = 1;
         $('info').textContent = file.name;
         show();
       } catch (err) {
@@ -57,10 +98,22 @@
       }
     };
 
-    $('prev').onclick = () => { if (!busy && n > 1) { n--; show(); } };
-    $('next').onclick = () => { if (!busy && pdf && n < pdf.numPages) { n++; show(); } };
-    $('in').onclick = () => { if (!busy && zoom < 3) { zoom += 0.25; show(); } };
-    $('out').onclick = () => { if (!busy && zoom > 0.5) { zoom -= 0.25; show(); } };
+    $('view').onpointerdown = e => { start = e.isPrimary ? { x: e.clientX, y: e.clientY } : null; };
+    $('view').onpointercancel = () => { start = null; };
+    $('view').onpointerup = e => {
+      if (!start) return;
+      const dx = e.clientX - start.x, dy = e.clientY - start.y;
+      start = null;
+      if (Math.abs(dx) < 10 && Math.abs(dy) < 10) document.body.classList.toggle('hide');
+      else if (zoom <= 1 && Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy)) turn(dx < 0 ? 1 : -1);
+    };
+
+    $('prev').onclick = () => turn(-1);
+    $('next').onclick = () => turn(1);
+    $('in').onclick = () => resize(0.25);
+    $('out').onclick = () => resize(-0.25);
+    $('mode').onclick = () => { mode = modes[(modes.indexOf(mode) + 1) % 3]; applyMode(); };
+    applyMode();
   </script>
 </body>
 </html>
