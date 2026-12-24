@@ -4,16 +4,63 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>My Reader</title>
+  <style>
+    body { margin: 0; padding: 40px 8px 70px; font-family: sans-serif; }
+    #view { overflow: auto; }
+    #bar { position: fixed; bottom: 0; left: 0; right: 0; padding: 12px; background: #eee; text-align: center; }
+    button { font-size: 18px; margin: 0 4px; padding: 6px 12px; }
+  </style>
 </head>
 <body>
-  <h2>My Reader</h2>
-  <input type="file" id="book" accept=".pdf,.epub">
+  <input type="file" id="book" accept=".pdf">
   <p id="info">No book selected</p>
-  <script>
-    document.getElementById('book').onchange = e => {
+  <div id="view"><canvas id="page"></canvas></div>
+  <div id="bar">
+    <button id="prev">◀</button>
+    <button id="out">−</button>
+    <span id="num">0 / 0</span>
+    <button id="in">+</button>
+    <button id="next">▶</button>
+  </div>
+  <script type="module">
+    import * as pdfjs from './pdf.js';
+    pdfjs.GlobalWorkerOptions.workerSrc = './pdf.worker.js';
+    const $ = id => document.getElementById(id);
+    let pdf, n = 1, zoom = 1, busy = false;
+
+    async function show() {
+      if (!pdf || busy) return;
+      busy = true;
+      const page = await pdf.getPage(n);
+      const fit = $('view').clientWidth / page.getViewport({ scale: 1 }).width;
+      const vp = page.getViewport({ scale: fit * zoom });
+      const c = $('page'), d = window.devicePixelRatio || 1;
+      c.width = vp.width * d;
+      c.height = vp.height * d;
+      c.style.width = vp.width + 'px';
+      await page.render({ canvasContext: c.getContext('2d'), viewport: vp, transform: [d, 0, 0, d, 0, 0] }).promise;
+      $('num').textContent = n + ' / ' + pdf.numPages;
+      busy = false;
+    }
+
+    $('book').onchange = async e => {
       const file = e.target.files[0];
-      if (file) document.getElementById('info').textContent = 'Selected: ' + file.name;
+      if (!file) return;
+      $('info').textContent = 'Opening...';
+      try {
+        pdf = await pdfjs.getDocument({ data: await file.arrayBuffer() }).promise;
+        n = 1; zoom = 1;
+        $('info').textContent = file.name;
+        show();
+      } catch (err) {
+        $('info').textContent = 'Could not open: ' + err.message;
+      }
     };
+
+    $('prev').onclick = () => { if (!busy && n > 1) { n--; show(); } };
+    $('next').onclick = () => { if (!busy && pdf && n < pdf.numPages) { n++; show(); } };
+    $('in').onclick = () => { if (!busy && zoom < 3) { zoom += 0.25; show(); } };
+    $('out').onclick = () => { if (!busy && zoom > 0.5) { zoom -= 0.25; show(); } };
   </script>
 </body>
 </html>
