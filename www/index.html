@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>My Reader</title>
+</head>
+<body>
+  <h2>My Reader</h2>
+  <input type="file" id="book" accept=".pdf,.epub">
+  <p id="info">No book selected</p>
+  <script>
+    document.getElementById('book').onchange = e => {
+      const file = e.target.files[0];
+      if (file) document.getElementById('info').textContent = 'Selected: ' + file.name;
+    };
+  </script>
+</body>
+</html>
