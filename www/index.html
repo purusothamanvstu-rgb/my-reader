@@ -6,7 +6,7 @@
 <title>My Reader</title>
 <style>
   :root { --bg:#f8fafd; --text:#1f1f1f; --card:#d3e3fd; --cardText:#041e49; --btn:#0b57d0; --btnText:#fff; --bar:#0b57d0; --panel:#f0f4f9; --glow:0 4px 12px #0003; }
-  body.black { --bg:#131314; --text:#e3e3e3; --card:#282a2c; --cardText:#e3e3e3; --btn:#a8c7fa; --btnText:#062e6f; --bar:#a8c7fa; --panel:#1e1f20; --glow:0 4px 12px #0008; }
+  body.dark { --bg:#131314; --text:#e3e3e3; --card:#282a2c; --cardText:#e3e3e3; --btn:#a8c7fa; --btnText:#062e6f; --bar:#a8c7fa; --panel:#1e1f20; --glow:0 4px 12px #0008; }
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
   body { margin:0; font-family:sans-serif; background:var(--bg); color:var(--text); -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; }
@@ -25,29 +25,64 @@
   #grid { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; }
   #grid img { width:100%; aspect-ratio:2/3; object-fit:cover; border-radius:3px 7px 7px 3px; box-shadow:0 6px 12px #0005; }
   #grid p { margin:4px 0; font-size:13px; overflow-wrap:anywhere; }
-  body.black img { filter:grayscale(1) invert(1) brightness(.85); }
+  body.dark img { filter:grayscale(1) invert(1) brightness(.85); }
   #search { width:100%; margin-top:14px; padding:12px 18px; border:0; border-radius:24px; font:inherit; background:var(--panel); color:var(--text); -webkit-user-select:text; user-select:text; }
   #add { position:fixed; right:20px; bottom:24px; width:60px; height:60px; padding:0; border-radius:50%; font-size:32px; box-shadow:0 8px 18px #0006; }
   dialog { background:var(--panel); color:var(--text); border:0; border-radius:14px; width:min(300px,90vw); }
   dialog button, dialog input { width:100%; margin-top:10px; font:inherit; }
   dialog input { padding:10px; -webkit-user-select:text; user-select:text; }
-  #view { display:flex; height:100vh; overflow:auto; }
+  #view { position:relative; display:flex; height:100vh; overflow:auto; }
   #page { margin:auto; flex:none; }
   body.dim.reading { background:#111; }
-  body.dim.reading #page { filter:brightness(.7) sepia(.3); }
-  body.black #page { filter:grayscale(1) invert(1) brightness(.85); }
+  body.dim.reading #view canvas { filter:brightness(.7) sepia(.3); }
+  body.black.reading #view canvas { filter:grayscale(1) invert(1) brightness(.85); }
   #top, #bottom { position:fixed; left:0; right:0; padding:10px; background:var(--panel); display:flex; gap:6px; align-items:center; justify-content:center; }
   #top { top:0; justify-content:flex-start; }
   #bottom { bottom:0; }
   body.hide #top, body.hide #bottom { display:none; }
   body.dim.reading #top, body.dim.reading #bottom { background:#1e1f20; color:#e3e3e3; }
   body.black.reading { background:#000; }
-  body.black.reading #top, body.black.reading #bottom { background:#000; }
+  body.black.reading #top, body.black.reading #bottom { background:#000; color:#e3e3e3; }
+  #settings { padding:28px 18px; max-width:600px; margin:auto; }
+  #settings label, #settings .row { display:flex; justify-content:space-between; align-items:center; gap:12px; background:var(--panel); border-radius:16px; padding:14px 16px; margin-bottom:8px; }
+  select { font:inherit; padding:6px; border:0; border-radius:8px; background:var(--bg); color:var(--text); }
+  input[type=checkbox] { width:22px; height:22px; accent-color:var(--btn); }
+  #mini { position:fixed; bottom:8px; right:12px; font-size:12px; padding:2px 8px; border-radius:10px; background:#0009; color:#fff; display:none; }
+  body.hide.shownum #mini { display:block; }
+  * { -webkit-tap-highlight-color:transparent; }
+  #search:focus { outline:none; }
+  #strip { margin:0 auto; flex:none; height:max-content; padding:56px 0 110px; }
+  .sheet { margin-bottom:6px; background:#fff; }
+  .sheet canvas { display:block; width:100%; height:100%; }
+  body.black.reading .sheet, body.dim.reading .sheet { background:#000; }
+  #bottom { flex-wrap:wrap; }
+  #slider { width:100%; accent-color:var(--btn); }
+  * { scrollbar-width:none; }
+  ::-webkit-scrollbar { display:none; }
+  button:focus, input:focus, select:focus { outline:none; }
+  .seg { display:flex; flex-wrap:wrap; justify-content:flex-end; background:var(--bg); border-radius:22px; padding:3px; }
+  .seg button { background:transparent; color:var(--text); box-shadow:none; padding:7px 12px; font-size:14px; }
+  .seg button.on { background:var(--btn); color:var(--btnText); }
+  progress { display:block; height:8px; border-radius:8px; overflow:hidden; margin:14px 0 18px; }
+  progress::-webkit-progress-bar { border-radius:8px; }
+  progress::-webkit-progress-value { border-radius:8px; }
+  #turn { position:absolute; overflow:hidden; pointer-events:none; }
+  #turn canvas { position:absolute; inset:0; width:100%; height:100%; }
+  #flap { position:absolute; top:0; bottom:0; background:linear-gradient(90deg,#d8d8d8,#fff 70%,#aaa); box-shadow:-12px 0 22px #0007, 8px 0 18px #0005; }
+  body.black.reading #flap, body.dim.reading #flap { background:linear-gradient(90deg,#1c1c1c,#333 70%,#111); }
+  .layer, #shade { position:absolute; inset:0; }
+  #shade { background:linear-gradient(90deg,#000d,#0000 25%); }
+  .ribbon { position:absolute; top:0; right:6%; width:26px; height:54px; background:#e53935; clip-path:polygon(0 0,100% 0,100% 100%,50% 65%,0 100%); pointer-events:none; }
+  #ribbon { right:auto; }
+  .sheet { position:relative; }
+  .ribbon.drop { animation:drop .45s cubic-bezier(.3,1.4,.5,1); }
+  @keyframes drop { from { transform:translateY(-100%); } }
+  #view #gl { filter:none !important; }
 </style>
 </head>
 <body>
 <main id="home">
-  <header><span>My Reader</span><button id="theme"></button></header>
+  <header><span>My Reader</span><button id="gear" aria-label="Settings">&#9881;&#xFE0E;</button></header>
   <input id="search" type="search" placeholder="Search books by name" aria-label="Search books by name">
   <h1>Your library</h1>
   <p id="msg"></p>
@@ -58,16 +93,38 @@
   <input id="file" type="file" accept=".pdf,application/pdf" hidden>
 </main>
 
+<section id="settings" hidden>
+  <button id="close">← Back</button>
+  <h1>Settings</h1>
+  <h2>Appearance</h2>
+  <div class="row">App theme<select id="theme"><option value="light">Light</option><option value="dark">Dark</option></select></div>
+  <div class="row">Reading mode<select id="readmode"><option value="normal">Normal</option><option value="dim">Dim</option><option value="black">Black</option></select></div>
+  <h2>Reading</h2>
+  <div class="row">Page control<select id="control"><option value="buttons">Buttons</option><option value="slider">Slider</option></select></div>
+  <div class="row">Page movement<select id="direction"><option value="horizontal">Left to right</option><option value="vertical">Top to bottom</option></select></div>
+  <div class="row">Page turn effect<select id="effect"><option value="fold">Fold</option><option value="flip">3D curl</option><option value="video">Like your video</option></select></div>
+  <label>Keep screen on<input type="checkbox" id="awake"></label>
+  <label>Swipe to turn pages<input type="checkbox" id="swipe"></label>
+  <label>Page number when buttons are hidden<input type="checkbox" id="shownum"></label>
+  <h2>Library</h2>
+  <div class="row">Sort books by<select id="sort"><option value="recent">Recently read</option><option value="name">Name</option></select></div>
+  <div class="row">Storage used<span id="used"></span></div>
+  <div class="row">All saved books<button id="clear">Remove all</button></div>
+</section>
+
 <section id="reader" hidden>
-  <div id="view"><canvas id="page"></canvas></div>
+  <div id="view"><canvas id="page"></canvas><div id="strip" hidden></div><i id="ribbon" class="ribbon" hidden></i><div id="turn" hidden><div id="underL" class="layer"><canvas id="under"></canvas><i class="ribbon"></i></div><div id="shade"></div><div id="overL" class="layer"><canvas id="over"></canvas><i class="ribbon"></i></div><div id="flap"></div><canvas id="gl" hidden></canvas></div></div>
   <div id="top"><button id="back">←</button><span id="name"></span></div>
   <div id="bottom">
+    <input id="slider" type="range" min="1" step="1" aria-label="Page">
     <button id="prev">◀</button><button id="out">−</button>
     <span id="num"></span>
     <button id="in">+</button><button id="next">▶</button>
     <button id="mode"></button>
   </div>
 </section>
+
+<span id="mini"></span>
 
 <dialog id="menu">
   <div id="choices">
@@ -87,6 +144,13 @@ pdfjs.GlobalWorkerOptions.workerSrc = './pdf.worker.js';
 const $ = id => document.getElementById(id);
 const modes = ['normal', 'dim', 'black'];
 let mode = localStorage.getItem('mode') || 'normal';
+let theme = localStorage.getItem('theme') || (mode === 'black' ? 'dark' : 'light');
+let sort = localStorage.getItem('sort') || 'recent';
+let control = localStorage.getItem('control') || 'buttons';
+let direction = localStorage.getItem('direction') || 'horizontal';
+let effect = localStorage.getItem('effect') || 'fold';
+let observer, building = false;
+const on = key => localStorage.getItem(key) !== '0';
 let books = [], pdf, book, zoom = 1, busy = false, start = null, selected;
 
 // Storage: book details and PDF copies are kept separately
@@ -109,7 +173,9 @@ function applyMode() {
   document.body.classList.remove(...modes);
   document.body.classList.add(mode);
   $('mode').textContent = mode[0].toUpperCase() + mode.slice(1);
-  $('theme').textContent = mode === 'black' ? 'Light' : 'Dark';
+  document.body.classList.toggle('dark', theme === 'dark');
+  document.body.classList.toggle('shownum', on('shownum'));
+  localStorage.setItem('theme', theme);
   localStorage.setItem('mode', mode);
 }
 
@@ -136,7 +202,45 @@ function holdable(node, b) {
   node.onclick = () => { if (!held) openBook(b); };
 }
 
+// Rounded choice buttons instead of the square system dropdowns
+for (const select of document.querySelectorAll('#settings select')) {
+  select.hidden = true;
+  const seg = el('div', '', select.parentElement);
+  seg.className = 'seg';
+  for (const option of select.options) {
+    const button = el('button', option.text, seg);
+    button.dataset.value = option.value;
+    button.onclick = () => {
+      select.value = option.value;
+      select.dispatchEvent(new Event('change'));
+      mark(select);
+    };
+  }
+}
+function mark(select) {
+  for (const button of select.nextElementSibling.children) {
+    button.classList.toggle('on', button.dataset.value === select.value);
+  }
+}
+
+function showSettings() {
+  $('home').hidden = true;
+  $('settings').hidden = false;
+  $('theme').value = theme;
+  $('readmode').value = mode;
+  $('sort').value = sort;
+  $('control').value = control;
+  $('effect').value = effect;
+  $('direction').value = direction;
+  document.querySelectorAll('#settings select').forEach(mark);
+  for (const k of ['awake', 'swipe', 'shownum']) $(k).checked = on(k);
+  const bytes = books.reduce((sum, b) => sum + Number(b.id.slice(b.id.lastIndexOf(':') + 1)), 0);
+  $('used').textContent = (bytes / 1048576).toFixed(1) + ' MB';
+  $('clear').textContent = 'Remove all';
+}
+
 async function showHome() {
+  $('settings').hidden = true;
   $('reader').hidden = true;
   $('home').hidden = false;
   document.body.classList.remove('reading', 'hide');
@@ -152,6 +256,11 @@ function render() {
     : list.length ? '' : 'No book found with that name.';
   $('shelf').textContent = q ? 'Search results' : 'On your shelf';
   $('shelf').hidden = q ? !list.length : list.length < 2;
+  if (sort === 'name') {
+    const first = q ? [] : list.splice(0, 1);
+    list.sort((a, b) => a.title.localeCompare(b.title));
+    list.unshift(...first);
+  }
   list.forEach((b, i) => {
     const big = !q && i === 0;
     const item = el('div', '', big ? $('current') : $('grid'));
@@ -162,13 +271,20 @@ function render() {
     else {
       item.className = 'card';
       const info = el('div', '', item);
-      el('small', 'Continue reading', info);
+      const done = b.page >= b.total;
+      el('small', done ? 'Finished' : 'Continue reading', info);
       el('h3', b.title, info);
       el('p', `Page ${b.page} of ${b.total}`, info);
       const bar = el('progress', '', info);
       bar.max = b.total;
       bar.value = b.page;
-      el('button', 'Resume reading', info);
+      const button = el('button', done ? 'Read again' : 'Resume reading', info);
+      if (done) button.onclick = e => {
+        e.stopPropagation();
+        if ($('menu').open) return;
+        b.page = 1;
+        openBook(b);
+      };
     }
     holdable(item, b);
   });
@@ -221,62 +337,437 @@ async function openBook(b) {
   $('home').hidden = true;
   $('reader').hidden = false;
   document.body.classList.add('reading');
+  window.AppScreen?.keepOn(on('awake'));
   $('name').textContent = b.title;
   $('page').width = $('page').height = 0;
-  show();
+  const vertical = direction === 'vertical';
+  $('page').hidden = vertical;
+  $('strip').hidden = !vertical;
+  $('slider').hidden = control !== 'slider';
+  $('prev').hidden = $('next').hidden = control === 'slider';
+  $('slider').max = b.total;
+  $('view').style.touchAction = vertical ? 'auto' : 'pan-y';
+  $('view').scrollTo(0, 0);
+  update();
+  vertical ? buildStrip() : show();
 }
 
+function update() {
+  $('num').textContent = $('mini').textContent = book.page + ' / ' + book.total;
+  $('slider').value = book.page;
+  tx('books', 'put', book);
+  ribbons();
+}
+
+async function draw(canvas, number, width) {
+  const doc = pdf;
+  const page = await doc.getPage(number);
+  const vp = page.getViewport({ scale: width / page.getViewport({ scale: 1 }).width });
+  const d = window.devicePixelRatio || 1;
+  canvas.width = vp.width * d;
+  canvas.height = vp.height * d;
+  await page.render({ canvasContext: canvas.getContext('2d'), viewport: vp, transform: [d, 0, 0, d, 0, 0] }).promise;
+  return vp;
+}
+
+// Left to right: one page at a time
 async function show() {
   if (!pdf || busy) return;
   busy = true;
+  const number = book.page, z = zoom, c = $('page');
   try {
-    const page = await pdf.getPage(book.page);
-    const fit = $('view').clientWidth / page.getViewport({ scale: 1 }).width;
-    const vp = page.getViewport({ scale: fit * zoom });
-    const c = $('page'), d = window.devicePixelRatio || 1;
-    c.width = vp.width * d;
-    c.height = vp.height * d;
+    const buffer = document.createElement('canvas');
+    const vp = await draw(buffer, number, $('view').clientWidth * z);
+    c.width = buffer.width;
+    c.height = buffer.height;
+    c.getContext('2d').drawImage(buffer, 0, 0);
     c.style.width = vp.width + 'px';
     c.style.height = vp.height + 'px';
-    await page.render({ canvasContext: c.getContext('2d'), viewport: vp, transform: [d, 0, 0, d, 0, 0] }).promise;
-    $('num').textContent = book.page + ' / ' + book.total;
-    $('view').style.touchAction = zoom > 1 ? 'auto' : 'pan-y';
-    await tx('books', 'put', book);
+    $('view').style.touchAction = z > 1 ? 'auto' : 'pan-y';
+    ribbons();
+    prepare(number, z);
   } catch (err) {
     // closing the book while a page is drawing ends up here
   } finally {
     busy = false;
   }
+  if (book && direction === 'horizontal' && (book.page !== number || zoom !== z)) show();
+}
+
+// Bookmarks
+const marked = number => book?.marks?.includes(number);
+
+function ribbons() {
+  $('ribbon').classList.remove('drop');
+  const page = $('page'), ribbon = $('ribbon');
+  ribbon.hidden = direction !== 'horizontal' || !marked(book.page);
+  ribbon.style.left = (page.offsetLeft + page.offsetWidth * 0.94 - 26) + 'px';
+  ribbon.style.top = page.offsetTop + 'px';
+  for (const sheet of $('strip').children) {
+    const old = sheet.querySelector('.ribbon');
+    if (marked(Number(sheet.dataset.page))) { if (!old) el('i', '', sheet).className = 'ribbon'; }
+    else old?.remove();
+  }
+}
+
+function toggleMark(number) {
+  const marks = book.marks || [];
+  book.marks = marks.includes(number) ? marks.filter(m => m !== number) : [...marks, number].sort((a, b) => a - b);
+  tx('books', 'put', book);
+  ribbons();
+  if (!marked(number)) return;
+  const ribbon = direction === 'vertical' ? $('strip').children[number - 1].querySelector('.ribbon') : $('ribbon');
+  ribbon.classList.remove('drop');
+  void ribbon.offsetWidth; // restarts the animation
+  ribbon.classList.add('drop');
+}
+
+// Page turn that follows the finger
+let near = {}, drag = null, turning = false;
+const front = document.createElement('canvas');
+
+async function prepare(number, z) {
+  const doc = pdf, ready = { number, z };
+  near = ready;
+  const width = $('view').clientWidth * z;
+  for (const step of [1, -1]) {
+    const other = number + step;
+    if (other < 1 || other > book.total || pdf !== doc || near !== ready) continue;
+    const canvas = document.createElement('canvas');
+    try { await draw(canvas, other, width); ready[step] = canvas; } catch (err) {}
+  }
+}
+
+function copy(from, to) {
+  to.width = $('page').width;
+  to.height = $('page').height;
+  to.getContext('2d').drawImage(from, 0, 0, to.width, to.height);
+}
+
+function startTurn(step) {
+  if (busy || near.number !== book.page || near.z !== zoom || !near[step]) return false;
+  const page = $('page'), box = $('turn');
+  copy(step > 0 ? near[step] : page, $('under'));
+  copy(step > 0 ? page : near[step], front);
+  $('over').height = 0;
+  if (effect === 'flip') loadCurl(step > 0 ? book.page : book.page + step);
+  box.style.left = page.offsetLeft + 'px';
+  box.style.top = page.offsetTop + 'px';
+  box.style.width = page.offsetWidth + 'px';
+  box.style.height = page.offsetHeight + 'px';
+  const under = step > 0 ? book.page + step : book.page;
+  const over = step > 0 ? book.page : book.page + step;
+  $('underL').querySelector('i').hidden = !marked(under);
+  $('overL').querySelector('i').hidden = !marked(over);
+  $('underL').style.transform = $('overL').style.transform = 'none';
+  box.style.background = getComputedStyle(document.body).backgroundColor;
+  box.hidden = false;
+  return true;
+}
+
+// p runs from 0 (not turned) to 1 (turned)
+function fold(step, p) {
+  const box = $('turn'), over = $('over'), shade = $('shade'), ribbon = $('overL').querySelector('i');
+  const width = box.clientWidth;
+  const under = $('underL');
+  under.style.transform = under.style.clipPath = shade.style.transform = shade.style.clipPath = '';
+  ribbon.style.top = ribbon.style.transform = '';
+  if (effect === 'video') return tilt(step > 0 ? p : 1 - p);
+  const useGL = effect === 'flip' && !!setupGL();
+  $('gl').hidden = !useGL;
+  $('overL').hidden = useGL;
+  if (useGL) {
+    box.style.overflow = 'hidden';
+    shade.hidden = $('flap').hidden = true;
+    // forward: p follows the finger; backward: the previous page unrolls
+    return curl(step > 0 ? p / FULL : 1 - p);
+  }
+  box.style.overflow = 'hidden';
+  if (over.height !== front.height) {
+    copy(front, over);
+    over.style.top = over.style.height = '';
+  }
+  ribbon.style.left = '';
+  shade.hidden = true;
+  const x = step > 0 ? width * (1 - p) : width * p;
+  const flap = Math.min(x, width - x);
+  $('overL').style.clipPath = `inset(0 ${width - x}px 0 0)`;
+  $('flap').style.left = (x - flap) + 'px';
+  $('flap').style.width = flap + 'px';
+  $('flap').hidden = flap < 1;
+}
+
+// Matches the recording: the page leaves at a tilt, its right side slightly
+// bent away, and uncovers a slightly smaller page that grows into place
+function tilt(turned) {
+  const box = $('turn'), over = $('over'), under = $('underL'), shade = $('shade');
+  const ribbon = $('overL').querySelector('i');
+  const W = front.width, H = front.height;
+  box.style.overflow = 'hidden';
+  $('overL').style.clipPath = 'none';
+  $('flap').hidden = true;
+  if (over.width !== W || over.height !== H) {
+    over.width = W;
+    over.height = H;
+    over.style.top = over.style.height = '';
+  }
+  const depth = 0.2 * Math.min(1, turned * 2.5);
+  const shrink = u => depth * Math.pow(u / W, 1.4);
+  const g = over.getContext('2d'), step = Math.max(2, Math.ceil(W / 300));
+  const css = box.clientWidth / W;
+  let x = -turned * W * 1.02;
+  g.clearRect(0, 0, W, H);
+  for (let u = 0; u < W; u += step) {
+    const sw = Math.min(step, W - u), k = shrink(u);
+    const w = sw * (1 - k * 0.6), h = H * (1 - k);
+    g.drawImage(front, u, 0, sw, H, x, (H - h) / 2, w + 1, h);
+    if (u <= W * 0.94 && u + step > W * 0.94) {
+      ribbon.style.left = (x * css - 13) + 'px';
+      ribbon.style.top = ((H - h) / 2 * css) + 'px';
+      ribbon.style.transform = `rotate(${depth * 40}deg)`;
+    }
+    x += w;
+  }
+  const width = box.clientWidth, scale = 0.93 + 0.07 * turned ** 3;
+  const edge = x * css + 12 * (1 - turned);
+  const left = Math.max(0, (edge - width / 2) / scale + width / 2);
+  under.style.transform = shade.style.transform = `scale(${scale})`;
+  under.style.clipPath = shade.style.clipPath = `inset(0 0 0 ${left}px)`;
+  shade.hidden = turned >= 1;
+  shade.style.background = `linear-gradient(90deg, #0000 ${left}px, #8886 ${left}px, #0000 ${left + 50}px)`;
+}
+
+// GPU page curl: the page wraps around a cylinder whose axis can tilt
+const FULL = 2.3;            // drag (in page widths) that takes the page fully off
+let gl, uniforms, touchY = 0.85;
+
+const shader = `
+precision highp float;
+uniform sampler2D page;
+uniform vec2 size, point, normal;
+uniform float radius, lift, mode, mark;
+bool inside(vec2 q) { return q.x >= 0.0 && q.x <= size.x && q.y >= 0.0 && q.y <= size.y; }
+vec3 tone(vec3 c) {
+  if (mode > 1.5) return vec3((1.0 - dot(c, vec3(0.299, 0.587, 0.114))) * 0.85);
+  if (mode > 0.5) return c * vec3(0.72, 0.69, 0.62);
+  return c;
+}
+vec4 front(vec2 q, float light) {
+  vec3 c = tone(texture2D(page, q / size).rgb);
+  float dx = abs(q.x - size.x * 0.94);
+  if (mark > 0.5 && dx < 13.0 && q.y < 54.0 - 19.0 * (1.0 - dx / 13.0)) c = vec3(0.9, 0.22, 0.21);
+  return vec4(c * light, 1.0);
+}
+vec4 back(vec2 q, float theta) {
+  float ink = dot(texture2D(page, q / size).rgb, vec3(0.333));
+  float shine = pow(max(0.0, cos(theta - 2.3)), 3.0);
+  vec3 c = mode > 0.5 ? vec3(0.118 + 0.055 * shine + 0.012 * (1.0 - ink))
+                      : vec3(0.84 + 0.12 * shine) - 0.05 * (1.0 - ink);
+  return vec4(c, 1.0);
+}
+void main() {
+  vec2 p = vUv * size;
+  float d = dot(p - point, normal);
+  if (d > radius) {
+    float a = 0.65 * lift * (1.0 - smoothstep(0.0, size.x * 0.16, d - radius));
+    gl_FragColor = vec4(0.0, 0.0, 0.0, a);
+  } else if (d > 0.0) {
+    float t = asin(d / radius);
+    vec2 over = p + normal * (radius * (3.14159265 - t) - d);
+    vec2 under = p + normal * (radius * t - d);
+    if (inside(over)) gl_FragColor = back(over, 3.14159265 - t);
+    else if (inside(under)) gl_FragColor = front(under, 1.0 - 0.45 * lift * pow(d / radius, 2.0));
+    else gl_FragColor = vec4(0.0, 0.0, 0.0, 0.5 * lift * (1.0 - d / radius));
+  } else {
+    vec2 over = p + normal * (3.14159265 * radius - 2.0 * d);
+    if (inside(over)) gl_FragColor = back(over, 3.14159265);
+    else if (inside(p)) gl_FragColor = front(p, 1.0);
+    else gl_FragColor = vec4(0.0);
+  }
+}`;
+
+function setupGL() {
+  if (gl !== undefined) return gl;
+  gl = $('gl').getContext('webgl');
+  if (!gl) return gl;
+  const program = gl.createProgram();
+  const add = (type, source) => {
+    const s = gl.createShader(type);
+    gl.shaderSource(s, source);
+    gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(s));
+    gl.attachShader(program, s);
+  };
+  add(gl.VERTEX_SHADER, 'attribute vec2 a; varying vec2 vUv; void main() { vUv = vec2(a.x + 1.0, 1.0 - a.y) / 2.0; gl_Position = vec4(a, 0.0, 1.0); }');
+  add(gl.FRAGMENT_SHADER, 'precision highp float; varying vec2 vUv;' + shader);
+  gl.linkProgram(program);
+  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return gl = null;
+  gl.useProgram(program);
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(0);
+  gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+  gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+  for (const [key, value] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) {
+    gl.texParameteri(gl.TEXTURE_2D, key, value);
+  }
+  uniforms = name => gl.getUniformLocation(program, name);
+  return gl;
+}
+
+function loadCurl(number) {
+  if (!setupGL()) return;
+  const c = $('gl');
+  c.width = front.width;
+  c.height = front.height;
+  gl.viewport(0, 0, c.width, c.height);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, front);
+  gl.uniform1f(uniforms('mark'), marked(number) ? 1 : 0);
+  gl.uniform1f(uniforms('mode'), modes.indexOf(mode));
+}
+
+function curl(turned) {
+  const box = $('turn'), W = box.clientWidth, H = box.clientHeight;
+  const drag = Math.max(0, Math.min(1, turned)) * FULL * W;
+  const radius = 1 + W * 0.1 * Math.min(1, drag / (W * 0.25));
+  const tilt = 0.38 * (touchY * 2 - 1) * Math.max(0, 1 - drag / (W * 1.4));
+  gl.uniform2f(uniforms('size'), W, H);
+  gl.uniform2f(uniforms('point'), W - (drag + Math.PI * radius * Math.min(1, drag / 40)) / 2, touchY * H);
+  gl.uniform2f(uniforms('normal'), Math.cos(tilt), Math.sin(tilt));
+  gl.uniform1f(uniforms('radius'), radius);
+  gl.uniform1f(uniforms('lift'), Math.min(1, drag / 40));
+  gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+}
+
+function finishTurn(step, from, complete) {
+  turning = true;
+  const to = complete ? (effect === 'flip' && step > 0 ? FULL : 1) : 0, began = performance.now(), current = book;
+  const frame = now => {
+    const t = Math.max(0, Math.min(1, (now - began) / (effect === 'fold' ? 220 : 420)));
+    if (book === current) fold(step, from + (to - from) * (1 - (1 - t) ** 3));
+    if (book === current && t < 1) return requestAnimationFrame(frame);
+    if (book === current && complete) {
+      copy(near[step], $('page'));
+      $('turn').hidden = true;
+      goTo(book.page + step);
+    }
+    $('turn').hidden = true;
+    turning = false;
+  };
+  requestAnimationFrame(frame);
+}
+
+// Top to bottom: a strip that only draws the pages near the screen
+async function buildStrip() {
+  const doc = pdf, strip = $('strip'), view = $('view');
+  building = true;
+  observer?.disconnect();
+  strip.innerHTML = '';
+  const first = (await doc.getPage(1)).getViewport({ scale: 1 });
+  if (pdf !== doc) return;
+  const width = view.clientWidth * zoom;
+  strip.style.width = width + 'px';
+  observer = new IntersectionObserver(entries => entries.forEach(async entry => {
+    const sheet = entry.target;
+    if (!entry.isIntersecting) return sheet.querySelector('canvas')?.remove();
+    if (sheet.querySelector('canvas') || pdf !== doc) return;
+    const canvas = el('canvas', '', sheet);
+    try {
+      const vp = await draw(canvas, Number(sheet.dataset.page), width);
+      sheet.style.aspectRatio = vp.width / vp.height;
+    } catch (err) {}
+  }), { root: view, rootMargin: '100% 0px' });
+  for (let i = 1; i <= book.total; i++) {
+    const sheet = el('div', '', strip);
+    sheet.className = 'sheet';
+    sheet.dataset.page = i;
+    sheet.style.aspectRatio = first.width / first.height;
+  }
+  ribbons();
+  scrollToPage();
+  for (const sheet of strip.children) observer.observe(sheet);
+  requestAnimationFrame(() => { building = false; });
+}
+
+function scrollToPage() {
+  const sheet = $('strip').children[book.page - 1];
+  if (sheet) $('view').scrollTop = sheet.offsetTop - 56;
+}
+
+function goTo(number) {
+  if (!book || number < 1 || number > book.total) return;
+  book.page = number;
+  update();
+  if (direction === 'vertical') scrollToPage();
+  else { $('view').scrollTo(0, 0); show(); }
 }
 
 function closeBook() {
   if (!book) return;
   pdf?.destroy();
   pdf = book = null;
+  $('ribbon').hidden = true;
+  near = {};
+  $('turn').hidden = true;
+  observer?.disconnect();
+  $('strip').innerHTML = '';
+  window.AppScreen?.keepOn(false);
   showHome();
 }
 
 function turn(step) {
-  if (!book || busy || book.page + step < 1 || book.page + step > book.total) return;
-  book.page += step;
-  $('view').scrollTo(0, 0);
-  show();
+  if (!book || turning) return;
+  touchY = 0.85;
+  if (direction === 'horizontal' && zoom <= 1 && startTurn(step)) {
+    fold(step, 0);
+    finishTurn(step, 0, true);
+  } else goTo(book.page + step);
 }
 
 function resize(step) {
-  if (busy) return;
+  if (!book) return;
   zoom = Math.min(3, Math.max(1, zoom + step));
-  show();
+  direction === 'vertical' ? buildStrip() : show();
 }
 
-$('search').oninput = render;
 $('add').onclick = () => $('file').click();
 $('file').onchange = async e => {
   const file = e.target.files[0];
   e.target.value = '';
   if (file) await addBook(file);
 };
-$('theme').onclick = () => { mode = mode === 'black' ? 'normal' : 'black'; applyMode(); };
+$('gear').onclick = () => { history.pushState({}, '', '#settings'); showSettings(); };
+$('effect').onchange = e => { effect = e.target.value; localStorage.setItem('effect', effect); };
+$('control').onchange = e => { control = e.target.value; localStorage.setItem('control', control); };
+$('direction').onchange = e => { direction = e.target.value; localStorage.setItem('direction', direction); };
+$('slider').oninput = e => { $('num').textContent = e.target.value + ' / ' + book.total; };
+$('slider').onchange = e => goTo(Number(e.target.value));
+$('view').onscroll = () => {
+  if (!book || building || direction !== 'vertical') return;
+  const line = $('view').scrollTop + $('view').clientHeight / 3;
+  let number = 1;
+  for (const sheet of $('strip').children) {
+    if (sheet.offsetTop > line) break;
+    number = Number(sheet.dataset.page);
+  }
+  const view = $('view');
+  if (view.scrollTop + view.clientHeight >= view.scrollHeight - 2) number = book.total;
+  if (number !== book.page) { book.page = number; update(); }
+};
+$('close').onclick = () => history.back();
+$('theme').onchange = e => { theme = e.target.value; applyMode(); };
+$('readmode').onchange = e => { mode = e.target.value; applyMode(); };
+$('sort').onchange = e => { sort = e.target.value; localStorage.setItem('sort', sort); };
+for (const k of ['awake', 'swipe', 'shownum']) $(k).onchange = e => { localStorage.setItem(k, e.target.checked ? '1' : '0'); applyMode(); };
+$('clear').onclick = async () => {
+  if (!books.length) return;
+  if ($('clear').textContent === 'Remove all') { $('clear').textContent = 'Tap again to confirm'; return; }
+  await tx('books', 'clear');
+  await tx('files', 'clear');
+  for (const k of Object.keys(localStorage)) if (k.startsWith('page:')) localStorage.removeItem(k);
+  books = [];
+  showSettings();
+};
 $('mode').onclick = () => { mode = modes[(modes.indexOf(mode) + 1) % 3]; applyMode(); };
 
 $('edit').onclick = () => {
@@ -304,27 +795,67 @@ $('remove').onclick = async () => {
 $('menu').onclose = () => { $('remove').textContent = 'Remove'; };
 $('cancel').onclick = () => $('menu').close();
 
-$('view').onpointerdown = e => { start = e.isPrimary ? { x: e.clientX, y: e.clientY } : null; };
-$('view').onpointercancel = () => { start = null; };
+$('view').onpointerdown = e => {
+  start = e.isPrimary && !turning ? { x: e.clientX, y: e.clientY, time: e.timeStamp } : null;
+  drag = null;
+};
+$('view').onpointermove = e => {
+  if (!start || !book || direction !== 'horizontal' || zoom > 1 || !on('swipe')) return;
+  const dx = e.clientX - start.x, dy = e.clientY - start.y;
+  if (!drag) {
+    if (Math.abs(dx) < 10 || Math.abs(dx) < Math.abs(dy)) return;
+    const step = dx < 0 ? 1 : -1;
+    if (!startTurn(step)) return;
+    drag = { step, p: 0, v: 0, x: e.clientX, time: e.timeStamp };
+    $('view').setPointerCapture(e.pointerId);
+  }
+  drag.p = Math.max(0, Math.min(1, -dx * drag.step / $('turn').clientWidth));
+  const elapsed = e.timeStamp - drag.time;
+  if (elapsed > 0) drag.v = -(e.clientX - drag.x) * drag.step / elapsed;
+  drag.x = e.clientX;
+  drag.time = e.timeStamp;
+  const box = $('turn').getBoundingClientRect();
+  touchY = Math.max(0, Math.min(1, (e.clientY - box.top) / box.height));
+  fold(drag.step, drag.p);
+};
+$('view').onpointercancel = () => {
+  if (drag) finishTurn(drag.step, drag.p, false);
+  start = drag = null;
+};
 $('view').onpointerup = e => {
   if (!start) return;
   const dx = e.clientX - start.x, dy = e.clientY - start.y;
   start = null;
-  if (Math.abs(dx) < 10 && Math.abs(dy) < 10) document.body.classList.toggle('hide');
-  else if (zoom <= 1 && Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy)) turn(dx < 0 ? 1 : -1);
+  if (drag) {
+    if (e.timeStamp - drag.time > 80) drag.v = 0; // finger rested before lifting
+    finishTurn(drag.step, drag.p, drag.v > 0.4 || (drag.v > -0.15 && drag.p > 0.4));
+    drag = null;
+  } else if (Math.abs(dx) < 10 && Math.abs(dy) < 10) {
+    const x = e.clientX / window.innerWidth;
+    const sheet = direction === 'vertical' ? e.target.closest('.sheet') : $('page');
+    const box = sheet?.getBoundingClientRect();
+    if (box && e.clientX > box.right - 70 && e.clientX < box.right && e.clientY > box.top && e.clientY < box.top + 70) {
+      return toggleMark(direction === 'vertical' ? Number(sheet.dataset.page) : book.page);
+    }
+    if (direction === 'horizontal' && x < 0.3) turn(-1);
+    else if (direction === 'horizontal' && x > 0.7) turn(1);
+    else document.body.classList.toggle('hide');
+  } else if (direction === 'horizontal' && on('swipe') && zoom <= 1 && Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy)) {
+    turn(dx < 0 ? 1 : -1);
+  }
 };
 $('prev').onclick = () => turn(-1);
 $('next').onclick = () => turn(1);
 $('in').onclick = () => resize(0.25);
 $('out').onclick = () => resize(-0.25);
 $('back').onclick = () => history.back();
-window.onpopstate = closeBook;
+window.onpopstate = () => book ? closeBook() : showHome();
 
 // Phone back button
 const app = window.Capacitor?.Plugins?.App;
 app?.addListener('backButton', () => {
   if ($('menu').open) $('menu').close();
-  else if (book) history.back();
+  else if (book || !$('settings').hidden) history.back();
   else app.exitApp();
 });
 
