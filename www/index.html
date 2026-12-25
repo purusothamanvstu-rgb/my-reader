@@ -1,119 +1,336 @@
 <!DOCTYPE html>
 <html>
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>My Reader</title>
-  <style>
-    body { margin: 0; font-family: sans-serif; background: #fff; color: #000; }
-    #view { display: flex; height: 100vh; overflow: auto; }
-    #page { margin: auto; flex: none; }
-    #top, #bar { position: fixed; left: 0; right: 0; padding: 10px; background: #eee; }
-    #top { top: 0; }
-    #bar { bottom: 0; text-align: center; }
-    #info { margin: 6px 0 0; }
-    button { font-size: 18px; margin: 0 2px; padding: 6px 10px; }
-    body.hide #top, body.hide #bar { display: none; }
-    body.dim { background: #111; color: #ddd; }
-    body.dim #page { filter: brightness(0.7) sepia(0.3); }
-    body.black { background: #000; color: #ccc; }
-    body.black #page { filter: grayscale(1) invert(1) brightness(0.85); }
-    body.dim #top, body.dim #bar { background: #222; }
-    body.black #top, body.black #bar { background: #000; }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My Reader</title>
+<style>
+  :root { --bg:#f8fafd; --text:#1f1f1f; --card:#d3e3fd; --cardText:#041e49; --btn:#0b57d0; --btnText:#fff; --bar:#0b57d0; --panel:#f0f4f9; --glow:0 4px 12px #0003; }
+  body.black { --bg:#131314; --text:#e3e3e3; --card:#282a2c; --cardText:#e3e3e3; --btn:#a8c7fa; --btnText:#062e6f; --bar:#a8c7fa; --panel:#1e1f20; --glow:0 4px 12px #0008; }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin:0; font-family:sans-serif; background:var(--bg); color:var(--text); -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; }
+  h1, h2, h3 { font-family:serif; font-weight:normal; }
+  button { box-shadow:0 3px 8px #0004; font:inherit; border:0; border-radius:20px; padding:10px 14px; background:var(--btn); color:var(--btnText); }
+  #home { padding:28px 18px 100px; max-width:600px; margin:auto; }
+  header { display:flex; justify-content:space-between; align-items:center; }
+  h1 { font-size:36px; margin:12px 0 18px; }
+  .card { display:flex; gap:16px; background:var(--card); color:var(--cardText); border-radius:20px; padding:18px; box-shadow:var(--glow); }
+  .card img { width:90px; aspect-ratio:2/3; object-fit:cover; border-radius:3px 7px 7px 3px; box-shadow:0 6px 12px #0006; }
+  .card div { flex:1; min-width:0; }
+  .card h3 { margin:6px 0 12px; font-size:21px; overflow-wrap:anywhere; }
+  progress { width:100%; height:5px; appearance:none; border:0; background:#8886; }
+  progress::-webkit-progress-bar { background:#8886; }
+  progress::-webkit-progress-value { background:var(--bar); }
+  #grid { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; }
+  #grid img { width:100%; aspect-ratio:2/3; object-fit:cover; border-radius:3px 7px 7px 3px; box-shadow:0 6px 12px #0005; }
+  #grid p { margin:4px 0; font-size:13px; overflow-wrap:anywhere; }
+  body.black img { filter:grayscale(1) invert(1) brightness(.85); }
+  #search { width:100%; margin-top:14px; padding:12px 18px; border:0; border-radius:24px; font:inherit; background:var(--panel); color:var(--text); -webkit-user-select:text; user-select:text; }
+  #add { position:fixed; right:20px; bottom:24px; width:60px; height:60px; padding:0; border-radius:50%; font-size:32px; box-shadow:0 8px 18px #0006; }
+  dialog { background:var(--panel); color:var(--text); border:0; border-radius:14px; width:min(300px,90vw); }
+  dialog button, dialog input { width:100%; margin-top:10px; font:inherit; }
+  dialog input { padding:10px; -webkit-user-select:text; user-select:text; }
+  #view { display:flex; height:100vh; overflow:auto; }
+  #page { margin:auto; flex:none; }
+  body.dim.reading { background:#111; }
+  body.dim.reading #page { filter:brightness(.7) sepia(.3); }
+  body.black #page { filter:grayscale(1) invert(1) brightness(.85); }
+  #top, #bottom { position:fixed; left:0; right:0; padding:10px; background:var(--panel); display:flex; gap:6px; align-items:center; justify-content:center; }
+  #top { top:0; justify-content:flex-start; }
+  #bottom { bottom:0; }
+  body.hide #top, body.hide #bottom { display:none; }
+  body.dim.reading #top, body.dim.reading #bottom { background:#1e1f20; color:#e3e3e3; }
+  body.black.reading { background:#000; }
+  body.black.reading #top, body.black.reading #bottom { background:#000; }
+</style>
 </head>
 <body>
-  <div id="view"><canvas id="page" width="0" height="0"></canvas></div>
-  <div id="top">
-    <input type="file" id="book" accept=".pdf,application/pdf">
-    <p id="info">No book selected</p>
-  </div>
-  <div id="bar">
-    <button id="prev">◀</button>
-    <button id="out">−</button>
-    <span id="num">0 / 0</span>
-    <button id="in">+</button>
-    <button id="next">▶</button>
+<main id="home">
+  <header><span>My Reader</span><button id="theme"></button></header>
+  <input id="search" type="search" placeholder="Search books by name" aria-label="Search books by name">
+  <h1>Your library</h1>
+  <p id="msg"></p>
+  <div id="current"></div>
+  <h2 id="shelf">On your shelf</h2>
+  <div id="grid"></div>
+  <button id="add" aria-label="Add book">+</button>
+  <input id="file" type="file" accept=".pdf,application/pdf" hidden>
+</main>
+
+<section id="reader" hidden>
+  <div id="view"><canvas id="page"></canvas></div>
+  <div id="top"><button id="back">←</button><span id="name"></span></div>
+  <div id="bottom">
+    <button id="prev">◀</button><button id="out">−</button>
+    <span id="num"></span>
+    <button id="in">+</button><button id="next">▶</button>
     <button id="mode"></button>
   </div>
-  <script type="module">
-    import * as pdfjs from './pdf.js';
-    pdfjs.GlobalWorkerOptions.workerSrc = './pdf.worker.js';
-    const $ = id => document.getElementById(id);
-    const modes = ['normal', 'dim', 'black'];
-    let pdf, key, n = 1, zoom = 1, busy = false, start = null;
-    let mode = localStorage.getItem('mode') || 'normal';
+</section>
 
-    function applyMode() {
-      document.body.classList.remove(...modes);
-      document.body.classList.add(mode);
-      $('mode').textContent = mode[0].toUpperCase() + mode.slice(1);
-      localStorage.setItem('mode', mode);
+<dialog id="menu">
+  <div id="choices">
+    <button id="edit">Edit title</button>
+    <button id="remove">Remove</button>
+  </div>
+  <div id="editor" hidden>
+    <input id="title">
+    <button id="save">Save</button>
+  </div>
+  <button id="cancel">Cancel</button>
+</dialog>
+
+<script type="module">
+import * as pdfjs from './pdf.js';
+pdfjs.GlobalWorkerOptions.workerSrc = './pdf.worker.js';
+const $ = id => document.getElementById(id);
+const modes = ['normal', 'dim', 'black'];
+let mode = localStorage.getItem('mode') || 'normal';
+let books = [], pdf, book, zoom = 1, busy = false, start = null, selected;
+
+// Storage: book details and PDF copies are kept separately
+const db = await new Promise((res, rej) => {
+  const r = indexedDB.open('reader', 1);
+  r.onupgradeneeded = () => { r.result.createObjectStore('books', { keyPath: 'id' }); r.result.createObjectStore('files'); };
+  r.onsuccess = () => res(r.result);
+  r.onerror = () => rej(r.error);
+});
+function tx(store, method, ...args) {
+  return new Promise((res, rej) => {
+    const t = db.transaction(store, method.startsWith('get') ? 'readonly' : 'readwrite');
+    const r = t.objectStore(store)[method](...args);
+    t.oncomplete = () => res(r.result);
+    t.onerror = t.onabort = () => rej(t.error);
+  });
+}
+
+function applyMode() {
+  document.body.classList.remove(...modes);
+  document.body.classList.add(mode);
+  $('mode').textContent = mode[0].toUpperCase() + mode.slice(1);
+  $('theme').textContent = mode === 'black' ? 'Light' : 'Dark';
+  localStorage.setItem('mode', mode);
+}
+
+function el(tag, text, parent) {
+  const e = document.createElement(tag);
+  if (text) e.textContent = text;
+  if (parent) parent.append(e);
+  return e;
+}
+
+function holdable(node, b) {
+  let timer, held = false;
+  const menu = () => {
+    held = true;
+    selected = b;
+    $('choices').hidden = false;
+    $('editor').hidden = true;
+    if (!$('menu').open) $('menu').showModal();
+  };
+  const stop = () => clearTimeout(timer);
+  node.onpointerdown = () => { held = false; timer = setTimeout(menu, 550); };
+  node.onpointerup = node.onpointercancel = node.onpointerleave = stop;
+  node.oncontextmenu = e => { e.preventDefault(); stop(); menu(); };
+  node.onclick = () => { if (!held) openBook(b); };
+}
+
+async function showHome() {
+  $('reader').hidden = true;
+  $('home').hidden = false;
+  document.body.classList.remove('reading', 'hide');
+  books = (await tx('books', 'getAll')).sort((a, b) => b.opened - a.opened);
+  render();
+}
+
+function render() {
+  const q = $('search').value.trim().toLowerCase();
+  const list = books.filter(b => b.title.toLowerCase().includes(q));
+  $('current').innerHTML = $('grid').innerHTML = '';
+  $('msg').textContent = !books.length ? 'No books yet. Tap + to choose a PDF.'
+    : list.length ? '' : 'No book found with that name.';
+  $('shelf').textContent = q ? 'Search results' : 'On your shelf';
+  $('shelf').hidden = q ? !list.length : list.length < 2;
+  list.forEach((b, i) => {
+    const big = !q && i === 0;
+    const item = el('div', '', big ? $('current') : $('grid'));
+    const img = el('img', '', item);
+    img.src = b.cover;
+    img.draggable = false;
+    if (!big) el('p', b.title, item);
+    else {
+      item.className = 'card';
+      const info = el('div', '', item);
+      el('small', 'Continue reading', info);
+      el('h3', b.title, info);
+      el('p', `Page ${b.page} of ${b.total}`, info);
+      const bar = el('progress', '', info);
+      bar.max = b.total;
+      bar.value = b.page;
+      el('button', 'Resume reading', info);
     }
+    holdable(item, b);
+  });
+}
 
-    async function show() {
-      if (!pdf || busy) return;
-      busy = true;
-      const page = await pdf.getPage(n);
-      const fit = $('view').clientWidth / page.getViewport({ scale: 1 }).width;
-      const vp = page.getViewport({ scale: fit * zoom });
-      const c = $('page'), d = window.devicePixelRatio || 1;
-      c.width = vp.width * d;
-      c.height = vp.height * d;
-      c.style.width = vp.width + 'px';
-      c.style.height = vp.height + 'px';
-      await page.render({ canvasContext: c.getContext('2d'), viewport: vp, transform: [d, 0, 0, d, 0, 0] }).promise;
-      $('num').textContent = n + ' / ' + pdf.numPages;
-      $('view').style.touchAction = zoom > 1 ? 'auto' : 'pan-y';
-      localStorage.setItem(key, n);
-      busy = false;
-    }
-
-    function turn(step) {
-      if (!pdf || busy || n + step < 1 || n + step > pdf.numPages) return;
-      n += step;
-      $('view').scrollTo(0, 0);
-      show();
-    }
-
-    function resize(step) {
-      if (busy) return;
-      zoom = Math.min(3, Math.max(0.5, zoom + step));
-      show();
-    }
-
-    $('book').onchange = async e => {
-      const file = e.target.files[0];
-      if (!file) return;
-      $('info').textContent = 'Opening...';
-      try {
-        pdf = await pdfjs.getDocument({ data: await file.arrayBuffer() }).promise;
-        key = 'page:' + file.name + ':' + file.size;
-        n = Math.min(Number(localStorage.getItem(key)) || 1, pdf.numPages);
-        zoom = 1;
-        $('info').textContent = file.name;
-        show();
-      } catch (err) {
-        $('info').textContent = 'Could not open: ' + err.message;
-      }
+async function addBook(file) {
+  const id = file.name + ':' + file.size;
+  const old = await tx('books', 'get', id);
+  if (old) return openBook(old);
+  $('msg').textContent = 'Adding book...';
+  let doc;
+  try {
+    doc = await pdfjs.getDocument({ data: await file.arrayBuffer() }).promise;
+    const first = await doc.getPage(1);
+    const vp = first.getViewport({ scale: 240 / first.getViewport({ scale: 1 }).width });
+    const c = document.createElement('canvas');
+    c.width = vp.width;
+    c.height = vp.height;
+    await first.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise;
+    const added = {
+      id, total: doc.numPages, opened: Date.now(),
+      title: file.name.replace(/\.pdf$/i, '').replace(/_/g, ' '),
+      page: Math.min(Number(localStorage.getItem('page:' + id)) || 1, doc.numPages),
+      cover: c.toDataURL('image/jpeg', 0.8)
     };
+    await tx('files', 'put', file, id);
+    await tx('books', 'put', added);
+    await showHome();
+  } catch (err) {
+    $('msg').textContent = 'Could not add this book: ' + (err?.message || 'not enough storage');
+  } finally {
+    doc?.destroy();
+  }
+}
 
-    $('view').onpointerdown = e => { start = e.isPrimary ? { x: e.clientX, y: e.clientY } : null; };
-    $('view').onpointercancel = () => { start = null; };
-    $('view').onpointerup = e => {
-      if (!start) return;
-      const dx = e.clientX - start.x, dy = e.clientY - start.y;
-      start = null;
-      if (Math.abs(dx) < 10 && Math.abs(dy) < 10) document.body.classList.toggle('hide');
-      else if (zoom <= 1 && Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy)) turn(dx < 0 ? 1 : -1);
-    };
+async function openBook(b) {
+  if (book) return;
+  book = b;
+  try {
+    const file = await tx('files', 'get', b.id);
+    pdf = await pdfjs.getDocument({ data: await file.arrayBuffer() }).promise;
+  } catch (err) {
+    book = null;
+    $('msg').textContent = 'Could not open this book. Remove it and add it again.';
+    return;
+  }
+  book.opened = Date.now();
+  zoom = 1;
+  history.pushState({}, '', '#read');
+  $('home').hidden = true;
+  $('reader').hidden = false;
+  document.body.classList.add('reading');
+  $('name').textContent = b.title;
+  $('page').width = $('page').height = 0;
+  show();
+}
 
-    $('prev').onclick = () => turn(-1);
-    $('next').onclick = () => turn(1);
-    $('in').onclick = () => resize(0.25);
-    $('out').onclick = () => resize(-0.25);
-    $('mode').onclick = () => { mode = modes[(modes.indexOf(mode) + 1) % 3]; applyMode(); };
-    applyMode();
-  </script>
+async function show() {
+  if (!pdf || busy) return;
+  busy = true;
+  try {
+    const page = await pdf.getPage(book.page);
+    const fit = $('view').clientWidth / page.getViewport({ scale: 1 }).width;
+    const vp = page.getViewport({ scale: fit * zoom });
+    const c = $('page'), d = window.devicePixelRatio || 1;
+    c.width = vp.width * d;
+    c.height = vp.height * d;
+    c.style.width = vp.width + 'px';
+    c.style.height = vp.height + 'px';
+    await page.render({ canvasContext: c.getContext('2d'), viewport: vp, transform: [d, 0, 0, d, 0, 0] }).promise;
+    $('num').textContent = book.page + ' / ' + book.total;
+    $('view').style.touchAction = zoom > 1 ? 'auto' : 'pan-y';
+    await tx('books', 'put', book);
+  } catch (err) {
+    // closing the book while a page is drawing ends up here
+  } finally {
+    busy = false;
+  }
+}
+
+function closeBook() {
+  if (!book) return;
+  pdf?.destroy();
+  pdf = book = null;
+  showHome();
+}
+
+function turn(step) {
+  if (!book || busy || book.page + step < 1 || book.page + step > book.total) return;
+  book.page += step;
+  $('view').scrollTo(0, 0);
+  show();
+}
+
+function resize(step) {
+  if (busy) return;
+  zoom = Math.min(3, Math.max(1, zoom + step));
+  show();
+}
+
+$('search').oninput = render;
+$('add').onclick = () => $('file').click();
+$('file').onchange = async e => {
+  const file = e.target.files[0];
+  e.target.value = '';
+  if (file) await addBook(file);
+};
+$('theme').onclick = () => { mode = mode === 'black' ? 'normal' : 'black'; applyMode(); };
+$('mode').onclick = () => { mode = modes[(modes.indexOf(mode) + 1) % 3]; applyMode(); };
+
+$('edit').onclick = () => {
+  $('choices').hidden = true;
+  $('editor').hidden = false;
+  $('title').value = selected.title;
+  $('title').focus();
+};
+$('save').onclick = async () => {
+  const title = $('title').value.trim();
+  if (!title) return;
+  selected.title = title;
+  await tx('books', 'put', selected);
+  $('menu').close();
+  showHome();
+};
+$('remove').onclick = async () => {
+  if ($('remove').textContent === 'Remove') { $('remove').textContent = 'Tap again to remove'; return; }
+  await tx('books', 'delete', selected.id);
+  await tx('files', 'delete', selected.id);
+  localStorage.removeItem('page:' + selected.id);
+  $('menu').close();
+  showHome();
+};
+$('menu').onclose = () => { $('remove').textContent = 'Remove'; };
+$('cancel').onclick = () => $('menu').close();
+
+$('view').onpointerdown = e => { start = e.isPrimary ? { x: e.clientX, y: e.clientY } : null; };
+$('view').onpointercancel = () => { start = null; };
+$('view').onpointerup = e => {
+  if (!start) return;
+  const dx = e.clientX - start.x, dy = e.clientY - start.y;
+  start = null;
+  if (Math.abs(dx) < 10 && Math.abs(dy) < 10) document.body.classList.toggle('hide');
+  else if (zoom <= 1 && Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy)) turn(dx < 0 ? 1 : -1);
+};
+$('prev').onclick = () => turn(-1);
+$('next').onclick = () => turn(1);
+$('in').onclick = () => resize(0.25);
+$('out').onclick = () => resize(-0.25);
+$('back').onclick = () => history.back();
+window.onpopstate = closeBook;
+
+// Phone back button
+const app = window.Capacitor?.Plugins?.App;
+app?.addListener('backButton', () => {
+  if ($('menu').open) $('menu').close();
+  else if (book) history.back();
+  else app.exitApp();
+});
+
+history.replaceState({}, '', location.pathname);
+applyMode();
+showHome();
+</script>
 </body>
 </html>
